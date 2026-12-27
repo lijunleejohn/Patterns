@@ -32,14 +32,6 @@ project.lock.json
 project.fragment.lock.json
 artifacts/
 
-# ASP.NET Core
-*.[Cc]ache
-
-# Preserve configuration files
-!appsettings.json
-!appsettings.development.json
-!appsettings.Development.json
-
 # Package files
 *.nupkg
 
