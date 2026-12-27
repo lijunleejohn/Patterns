@@ -1,0 +1,17 @@
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\obj\Debug\net10.0\EDC.Saga.Infrastructure.csproj.AssemblyReference.cache
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\obj\Debug\net10.0\EDC.Saga.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\obj\Debug\net10.0\EDC.Saga.Infrastructure.AssemblyInfoInputs.cache
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\obj\Debug\net10.0\EDC.Saga.Infrastructure.AssemblyInfo.cs
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\obj\Debug\net10.0\EDC.Saga.Infrastructure.csproj.CoreCompileInputs.cache
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\bin\Debug\net10.0\EDC.Saga.Infrastructure.deps.json
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\bin\Debug\net10.0\EDC.Saga.Infrastructure.runtimeconfig.json
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\bin\Debug\net10.0\EDC.Saga.Infrastructure.dll
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\bin\Debug\net10.0\EDC.Saga.Infrastructure.pdb
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\bin\Debug\net10.0\EDC.Saga.Domain.dll
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\bin\Debug\net10.0\EDC.Saga.Domain.pdb
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\obj\Debug\net10.0\EDC.Saga.19FE26F0.Up2Date
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\obj\Debug\net10.0\EDC.Saga.Infrastructure.dll
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\obj\Debug\net10.0\refint\EDC.Saga.Infrastructure.dll
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\obj\Debug\net10.0\EDC.Saga.Infrastructure.pdb
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\obj\Debug\net10.0\EDC.Saga.Infrastructure.genruntimeconfig.cache
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Infrastructure\obj\Debug\net10.0\ref\EDC.Saga.Infrastructure.dll

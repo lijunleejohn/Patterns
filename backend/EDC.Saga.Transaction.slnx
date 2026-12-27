@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="EDC.Saga.Api/EDC.Saga.Api.csproj" />
+  <Project Path="EDC.Saga.Domain/EDC.Saga.Domain.csproj" />
+  <Project Path="EDC.Saga.Infrastructure/EDC.Saga.Infrastructure.csproj" />
+  <Project Path="EDC.Saga.MessageInspector/EDC.Saga.MessageInspector.csproj" />
+  <Project Path="EDC.Saga.Worker/EDC.Saga.Worker.csproj" />
+</Solution>

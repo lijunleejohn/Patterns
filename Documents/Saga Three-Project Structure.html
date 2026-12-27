@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EDC Saga Transaction | Three-Project Architecture</title><style>:root{color-scheme:dark;--bg:#090f1b;--panel:#121e32;--border:#2d405c;--text:#eaf1ff;--muted:#acbfd9;--cyan:#60dce9;--purple:#bba2ff;--green:#78e5af;--orange:#ffd08b}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 90% 0,#1b2a4b,transparent 32%),var(--bg);color:var(--text);font:15px/1.6 system-ui,Segoe UI,Arial,sans-serif}.wrap{max-width:1160px;margin:auto;padding:42px 22px 80px}h1{font-size:clamp(30px,4vw,48px);line-height:1.15;margin:8px 0 14px}h2{font-size:23px;margin:0 0 12px}h3{font-size:17px;color:#dfe9ff;margin:16px 0 7px}p{color:var(--muted);margin:8px 0 14px}.eyebrow{color:var(--cyan);text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:700}.path{display:inline-block;padding:8px 13px;border:1px solid #42617b;border-radius:9px;background:#14253a;color:#a7f2f0;font-family:Consolas,monospace;overflow-wrap:anywhere}.panel{border:1px solid var(--border);border-radius:18px;background:linear-gradient(150deg,#15243b,#101a2b);padding:24px;margin:22px 0;box-shadow:0 12px 35px #0002}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px}.card{background:#1a2941;border:1px solid #334b6a;border-radius:13px;padding:17px}.card strong{display:block;font-size:17px}.card p{font-size:13px;margin:7px 0}.badge{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)}.tree{white-space:pre;overflow:auto;padding:20px;background:#0a1424;border:1px solid #2e4462;border-radius:12px;font:13px/1.55 Consolas,monospace;color:#c9dafa}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}th,td{padding:12px;text-align:left;vertical-align:top;border-bottom:1px solid #2b3f5b}th{color:var(--cyan)}td{color:#cfdbed}li{color:#cbd9ee;margin:8px 0}code{color:#9eeadd}.diagram{overflow-x:auto}.diagram svg{display:block;width:100%;min-width:760px;height:auto}.note{border-left:3px solid var(--orange);background:#29263b;border-radius:0 10px 10px 0;padding:13px 16px;color:#f2dfc1}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;counter-reset:step}.step{background:#192941;border:1px solid #324a68;border-radius:12px;padding:15px}.step:before{counter-increment:step;content:counter(step);display:inline-grid;place-items:center;width:28px;height:28px;background:#294666;color:#8fe7f0;border-radius:50%;font-weight:700;margin-right:9px}.step p{font-size:13px;margin:7px 0 0}.footer{font-size:12px;color:#8da3c1}@media(max-width:600px){.wrap{padding:25px 13px}.panel{padding:17px}}</style></head><body><main class="wrap"><header><div class="eyebrow">Solution blueprint · Windows 11 · VS Code</div><h1>EDC Saga Transaction</h1><p>Three runnable applications in one repository: a React + TypeScript client, an ASP.NET Core API, and a .NET Worker Service. Shared contracts and local infrastructure support the architecture.</p><div class="path">C:\source\repo\Patterns\EDC.Saga.Transaction</div></header>
+<section class="panel"><h2>Three applications at a glance</h2><div class="cards"><div class="card"><span class="badge">01 · Client</span><strong style="color:var(--cyan)">frontend</strong><p>React, TypeScript and Vite. Creates orders, shows the dashboard and Saga timeline, and downloads invoices.</p></div><div class="card"><span class="badge">02 · Command + query API</span><strong style="color:var(--purple)">EDC.Saga.Api</strong><p>ASP.NET Core API. Validates commands, writes order/outbox data, and exposes read-model endpoints.</p></div><div class="card"><span class="badge">03 · Background processing</span><strong style="color:var(--green)">EDC.Saga.Worker</strong><p>.NET Worker Service. Runs separate background services for Outbox, Saga, projection, and PDF generation.</p></div></div><p>The <strong>EDC.Saga.Shared</strong> class library is not a fourth running application. It holds message contracts and shared types referenced by the API and Worker.</p></section>
+<section class="panel"><h2>Runtime architecture</h2><p>The React client talks only to the API. Workers interact with Azure Service Bus Emulator and the separate SQL write/read databases.</p><div class="diagram"><svg viewBox="0 0 1000 490" role="img" aria-label="React frontend calls ASP.NET Core API. API writes to SQL write database and queries SQL read database. Worker reads outbox, sends and receives messages through Azure Service Bus Emulator, generates PDFs, and projects events into read database."><defs><marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#8ca8cb"/></marker></defs><g fill="#1b2d47" stroke-width="2"><rect x="20" y="60" width="220" height="90" rx="14" stroke="#60dce9"/><rect x="380" y="60" width="240" height="90" rx="14" stroke="#bba2ff"/><rect x="745" y="40" width="230" height="100" rx="14" stroke="#bba2ff"/><rect x="745" y="195" width="230" height="100" rx="14" stroke="#78e5af"/><rect x="365" y="345" width="285" height="105" rx="14" stroke="#78e5af"/><rect x="20" y="345" width="240" height="105" rx="14" stroke="#60dce9"/></g><g fill="#f0f5ff" font-family="system-ui" font-size="18" font-weight="600" text-anchor="middle"><text x="130" y="96">React + TypeScript</text><text x="500" y="96">ASP.NET Core API</text><text x="860" y="77">Write SQL Database</text><text x="860" y="232">Read SQL Database</text><text x="507" y="382">.NET Worker Service</text><text x="140" y="383">Service Bus Emulator</text></g><g fill="#aabdd8" font-family="system-ui" font-size="13" text-anchor="middle"><text x="130" y="120">Dashboard · Orders · Timeline</text><text x="500" y="120">Commands + Queries</text><text x="860" y="101">Orders + Outbox</text><text x="860" y="254">Order projections</text><text x="507" y="407">Outbox · Saga · PDF · Projection</text><text x="140" y="408">Docker / WSL2 Linux</text></g><g stroke="#8ca8cb" stroke-width="2.4" fill="none" marker-end="url(#a)"><path d="M240 105 H380"/><path d="M620 85 H745"/><path d="M620 127 H695 V245 H745"/><path d="M860 140 V170 H590 V345"/><path d="M745 275 H695 V395 H650"/><path d="M365 397 H260"/><path d="M140 345 V310 H410 V345"/></g><g fill="#b6c9e2" font-size="12" font-family="system-ui"><text x="270" y="91">HTTP</text><text x="649" y="73">write</text><text x="705" y="184">query</text><text x="651" y="321">project</text><text x="276" y="382">events</text></g></svg></div><div class="note"><strong>Consistency model:</strong> only a local database transaction is atomic. Outbox messages, Saga transitions, invoice creation, and read-database synchronization happen asynchronously with retries and idempotency.</div></section>
+<section class="panel"><h2>Recommended repository structure</h2><p>The three runnable projects are <code>frontend</code>, <code>EDC.Saga.Api</code>, and <code>EDC.Saga.Worker</code>.</p><pre class="tree">EDC.Saga.Transaction/
+│
+├── frontend/                         # React + TypeScript + Vite
+│   ├── public/
+│   ├── src/
+│   │   ├── api/
+│   │   │   └── orderApi.ts
+│   │   ├── components/
+│   │   │   ├── OrderForm.tsx
+│   │   │   ├── OrderList.tsx
+│   │   │   ├── OrderStatus.tsx
+│   │   │   └── SagaTimeline.tsx
+│   │   ├── pages/
+│   │   │   ├── Dashboard.tsx
+│   │   │   ├── CreateOrder.tsx
+│   │   │   └── OrderDetails.tsx
+│   │   ├── hooks/
+│   │   │   └── useOrders.ts
+│   │   ├── types/
+│   │   │   └── order.ts
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   ├── package.json
+│   ├── tsconfig.json
+│   └── vite.config.ts
+│
+├── backend/
+│   ├── EDC.Saga.Api/                 # ASP.NET Core Web API
+│   │   ├── Controllers/
+│   │   │   └── OrdersController.cs
+│   │   ├── Commands/
+│   │   │   └── CreateOrderCommand.cs
+│   │   ├── Handlers/
+│   │   │   └── CreateOrderHandler.cs
+│   │   ├── Data/
+│   │   │   ├── WriteDbContext.cs
+│   │   │   └── ReadDbContext.cs
+│   │   ├── Models/
+│   │   │   ├── Order.cs
+│   │   │   └── OutboxMessage.cs
+│   │   ├── appsettings.json
+│   │   └── Program.cs
+│   │
+│   ├── EDC.Saga.Worker/              # .NET Worker Service
+│   │   ├── Services/
+│   │   │   ├── OutboxPublisher.cs
+│   │   │   ├── OrderSagaProcessor.cs
+│   │   │   ├── ProjectionProcessor.cs
+│   │   │   └── PdfGenerator.cs
+│   │   ├── Sagas/
+│   │   │   └── OrderSagaState.cs
+│   │   ├── Templates/
+│   │   │   └── Invoice.html
+│   │   ├── appsettings.json
+│   │   └── Program.cs
+│   │
+│   ├── EDC.Saga.Shared/              # Shared class library
+│   │   ├── Contracts/
+│   │   │   ├── OrderCreated.cs
+│   │   │   ├── InvoiceGenerated.cs
+│   │   │   └── OrderCompleted.cs
+│   │   └── Models/
+│   │
+│   ├── EDC.Saga.Transaction.sln
+│   └── tests/
+│       └── EDC.Saga.Tests/
+│
+├── docker/
+│   ├── docker-compose.yml
+│   └── servicebus/
+│       └── config.json
+│
+├── docs/
+│   └── architecture.html
+│
+├── .gitignore
+└── README.md</pre><p>The <code>docker/servicebus</code> configuration is optional when reusing your already-running emulator. Do not launch a second emulator instance unnecessarily.</p></section>
+<section class="panel"><h2>Project responsibilities</h2><div class="scroll"><table><thead><tr><th>Project</th><th>Technology</th><th>Responsibility</th></tr></thead><tbody><tr><td>Frontend</td><td>React + TypeScript + Vite</td><td>Simulate client applications; create orders and display Saga progress</td></tr><tr><td>Backend API</td><td>ASP.NET Core Web API</td><td>Accept commands and expose CQRS read endpoints</td></tr><tr><td>Backend Worker</td><td>.NET Worker Service</td><td>Outbox publishing, Saga orchestration, projections, and PDF generation</td></tr></tbody></table></div><p>Shared contracts support the two .NET applications without requiring a separate deployed service.</p></section>
+<section class="panel"><h2>Frontend experience</h2><ul><li><strong>Dashboard:</strong> list orders and current processing statuses.</li><li><strong>Create Order:</strong> submit new orders to the backend API.</li><li><strong>Order Details:</strong> display the CQRS read model for a selected order.</li><li><strong>Saga Timeline:</strong> show Created, Processing, Completed, and Failed states.</li><li><strong>Invoice Download:</strong> retrieve the generated PDF after completion.</li><li><strong>Refresh Status:</strong> demonstrate eventual consistency as the read database catches up.</li></ul><p>Start with polling the API every two seconds for timeline updates. SignalR can be introduced later if real-time push updates become useful.</p></section>
+<section class="panel"><h2>Backend API endpoints</h2><div class="scroll"><table><thead><tr><th>Endpoint</th><th>Purpose</th></tr></thead><tbody><tr><td><code>POST /api/orders</code></td><td>Create an order and commit its outbox event atomically</td></tr><tr><td><code>GET /api/orders</code></td><td>List orders from the read database</td></tr><tr><td><code>GET /api/orders/{id}</code></td><td>Retrieve one order from the read database</td></tr><tr><td><code>GET /api/orders/{id}/status</code></td><td>Inspect processing progress</td></tr><tr><td><code>GET /api/orders/{id}/invoice</code></td><td>Download the generated invoice PDF</td></tr></tbody></table></div><h3>EDC.Saga.Worker background services</h3><ul><li><strong>OutboxPublisher:</strong> publish pending transactional outbox events to Azure Service Bus.</li><li><strong>OrderSagaProcessor:</strong> consume events, persist Saga state, coordinate next steps, and compensate when required.</li><li><strong>ProjectionProcessor:</strong> apply idempotent updates to the separate read database.</li><li><strong>PdfGenerator:</strong> render an HTML invoice template to PDF and publish the outcome.</li></ul><p>Although these services share a Worker host for the demo, they should have distinct message handlers and processing boundaries.</p></section>
+<section class="panel"><h2>End-to-end order flow</h2><div class="steps"><div class="step"><strong>React submits order</strong><p>Frontend calls the API over HTTP.</p></div><div class="step"><strong>API commits order + outbox</strong><p>Write database transaction saves both records.</p></div><div class="step"><strong>Worker publishes event</strong><p>OutboxPublisher sends to Azure Service Bus Emulator.</p></div><div class="step"><strong>Saga orchestrates</strong><p>Saga processor tracks state and requests invoice generation.</p></div><div class="step"><strong>PDF and projection complete</strong><p>Worker renders the invoice and synchronizes the read model.</p></div><div class="step"><strong>React displays result</strong><p>Frontend queries the API for status, order details, and invoice.</p></div></div><p>The React application never connects directly to SQL Server or Service Bus. All client operations go through the API.</p></section>
+<section class="panel"><h2>Implementation roadmap</h2><div class="scroll"><table><thead><tr><th>Phase</th><th>Deliverable</th></tr></thead><tbody><tr><td>1</td><td>Create React, API, and Worker projects</td></tr><tr><td>2</td><td>Configure separate SQL Server write/read databases</td></tr><tr><td>3</td><td>Connect the Worker to the existing Azure Service Bus Emulator</td></tr><tr><td>4</td><td>Implement Order API and transactional Outbox</td></tr><tr><td>5</td><td>Implement Saga state and event processing</td></tr><tr><td>6</td><td>Generate invoice PDFs from HTML</td></tr><tr><td>7</td><td>Implement CQRS read projections</td></tr><tr><td>8</td><td>Connect the React dashboard and Saga timeline</td></tr><tr><td>9</td><td>Test retries, duplicate delivery, failures, and eventual consistency</td></tr></tbody></table></div></section>
+<p class="footer">Architecture planning document · Windows-hosted development with containerized infrastructure · Self-contained HTML and SVG, no external dependencies.</p></main></body></html>

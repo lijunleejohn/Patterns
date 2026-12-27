@@ -1,0 +1,11 @@
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Domain\bin\Debug\net10.0\EDC.Saga.Domain.deps.json
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Domain\bin\Debug\net10.0\EDC.Saga.Domain.dll
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Domain\bin\Debug\net10.0\EDC.Saga.Domain.pdb
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Domain\obj\Debug\net10.0\EDC.Saga.Domain.GeneratedMSBuildEditorConfig.editorconfig
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Domain\obj\Debug\net10.0\EDC.Saga.Domain.AssemblyInfoInputs.cache
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Domain\obj\Debug\net10.0\EDC.Saga.Domain.AssemblyInfo.cs
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Domain\obj\Debug\net10.0\EDC.Saga.Domain.csproj.CoreCompileInputs.cache
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Domain\obj\Debug\net10.0\EDC.Saga.Domain.dll
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Domain\obj\Debug\net10.0\refint\EDC.Saga.Domain.dll
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Domain\obj\Debug\net10.0\EDC.Saga.Domain.pdb
+C:\source\repo\Patterns\EDC.Saga.Transaction\backend\EDC.Saga.Domain\obj\Debug\net10.0\ref\EDC.Saga.Domain.dll
