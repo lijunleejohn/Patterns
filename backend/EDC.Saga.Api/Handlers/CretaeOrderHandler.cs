@@ -46,13 +46,22 @@ public class CreateOrderHandler
             CreatedAtUtc = DateTime.UtcNow
         };
 
+        var projectionMessage = new OutboxMessage
+        {
+            Id = Guid.NewGuid(),
+            EventType = "OrderCreated",
+            Destination = "order-created-projection",
+            Payload = JsonSerializer.Serialize(orderCreatedEvent),
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
         await using var transaction =
             await _dbContext.Database.BeginTransactionAsync(
                 cancellationToken);
 
         _dbContext.Orders.Add(order);
         _dbContext.OutboxMessages.Add(outboxMessage);
-
+    
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);

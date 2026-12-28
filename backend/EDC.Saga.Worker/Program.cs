@@ -49,6 +49,7 @@ builder.Services.AddHostedService<OrderSagaProcessor>();
 builder.Services.AddHostedService<InvoiceCommandProcessor>();
 builder.Services.AddHostedService<InvoiceResultProcessor>();
 builder.Services.AddHostedService<ProjectionProcessor>();
+builder.Services.AddHostedService<OrderCreatedProjectionProcessor>();
 
 // Background worker
 builder.Services.AddHostedService<Worker>();

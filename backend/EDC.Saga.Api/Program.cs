@@ -18,6 +18,8 @@ builder.Services.AddDbContext<ReadDbContext>(options =>
         builder.Configuration.GetConnectionString("ReadDatabase")));
         
 builder.Services.AddScoped<CreateOrderHandler>();
+builder.Services.AddScoped<GetOrdersHandler>();
+builder.Services.AddScoped<GetOrderByIdHandler>();
 
 var app = builder.Build();
 
