@@ -31,10 +31,14 @@ var queueName =
 builder.Services.AddSingleton(
     new ServiceBusClient(serviceBusConnectionString));
 
+builder.Services.AddScoped<InvoiceGenerator>();
+
 // Application services
 builder.Services.AddScoped<OutboxPublisher>();
 builder.Services.AddHostedService<OrderSagaProcessor>();
+builder.Services.AddHostedService<InvoiceCommandProcessor>();
 
+builder.Services.AddHostedService<InvoiceResultProcessor>();
 // Background worker
 builder.Services.AddHostedService<Worker>();
 

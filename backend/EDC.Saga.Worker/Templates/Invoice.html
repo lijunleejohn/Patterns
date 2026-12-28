@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+body {
+    font-family: Arial, sans-serif;
+    padding: 40px;
+    color: #222;
+}
+h1 { color: #245b9b; }
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 30px;
+}
+td, th {
+    padding: 12px;
+    border: 1px solid #ddd;
+    text-align: left;
+}
+.total {
+    font-weight: bold;
+    background: #eee;
+}
+</style>
+</head>
+<body>
+<h1>Invoice</h1>
+<p><strong>Invoice ID:</strong> {{InvoiceId}}</p>
+<p><strong>Order ID:</strong> {{OrderId}}</p>
+<p><strong>Customer:</strong> {{CustomerName}}</p>
+<p><strong>Date:</strong> {{Date}}</p>
+
+<table>
+<tr><th>Description</th><th>Amount</th></tr>
+<tr><td>Order</td><td>{{Amount}}</td></tr>
+<tr class="total"><td>Total</td><td>{{Amount}}</td></tr>
+</table>
+</body>
+</html>
