@@ -13,6 +13,10 @@ builder.Services.AddDbContext<WriteDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("WriteDatabase")));
 
+builder.Services.AddDbContext<ReadDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("ReadDatabase")));
+        
 builder.Services.AddScoped<CreateOrderHandler>();
 
 var app = builder.Build();

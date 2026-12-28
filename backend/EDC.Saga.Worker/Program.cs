@@ -17,6 +17,16 @@ builder.Services.AddDbContext<WriteDbContext>(options =>
     options.UseSqlServer(connectionString);
 });
 
+builder.Services.AddDbContext<ReadDbContext>(options =>
+{
+    var connectionString =
+        builder.Configuration.GetConnectionString("ReadDatabase")
+        ?? throw new InvalidOperationException(
+            "ReadDatabase connection string is missing.");
+
+    options.UseSqlServer(connectionString);
+});
+
 // Azure Service Bus Emulator
 var serviceBusConnectionString =
     builder.Configuration["ServiceBus:ConnectionString"]
@@ -37,8 +47,9 @@ builder.Services.AddScoped<InvoiceGenerator>();
 builder.Services.AddScoped<OutboxPublisher>();
 builder.Services.AddHostedService<OrderSagaProcessor>();
 builder.Services.AddHostedService<InvoiceCommandProcessor>();
-
 builder.Services.AddHostedService<InvoiceResultProcessor>();
+builder.Services.AddHostedService<ProjectionProcessor>();
+
 // Background worker
 builder.Services.AddHostedService<Worker>();
 
