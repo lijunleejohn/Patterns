@@ -9,18 +9,22 @@ namespace EDC.Saga.Worker.Services;
 public sealed class InvoiceCommandProcessor : BackgroundService
 {
     private const string ConsumerName = "InvoiceCommandProcessor";
+    private const string QueueName = "invoice-commands";
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ServiceBusClient _client;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<InvoiceCommandProcessor> _logger;
 
     public InvoiceCommandProcessor(
         IServiceScopeFactory scopeFactory,
         ServiceBusClient client,
+        IConfiguration configuration,
         ILogger<InvoiceCommandProcessor> logger)
     {
         _scopeFactory = scopeFactory;
         _client = client;
+        _configuration = configuration;
         _logger = logger;
     }
 
@@ -28,7 +32,7 @@ public sealed class InvoiceCommandProcessor : BackgroundService
         CancellationToken stoppingToken)
     {
         await using var processor = _client.CreateProcessor(
-            "invoice-commands",
+            QueueName,
             new ServiceBusProcessorOptions
             {
                 AutoCompleteMessages = false,
@@ -37,7 +41,11 @@ public sealed class InvoiceCommandProcessor : BackgroundService
             });
 
         processor.ProcessMessageAsync += ProcessMessageAsync;
-        processor.ProcessErrorAsync += ProcessErrorAsync;
+        processor.ProcessErrorAsync += args =>
+        {
+            _logger.LogError(args.Exception, "Invoice processor error.");
+            return Task.CompletedTask;
+        };
 
         await processor.StartProcessingAsync(stoppingToken);
 
@@ -55,25 +63,41 @@ public sealed class InvoiceCommandProcessor : BackgroundService
         await processor.StopProcessingAsync();
     }
 
-    private async Task ProcessMessageAsync(
-        ProcessMessageEventArgs args)
+    private async Task ProcessMessageAsync(ProcessMessageEventArgs args)
     {
         var message = args.Message;
 
-        if (message.Subject != "GenerateInvoiceRequested")
+        if (message.Subject != "GenerateInvoiceRequested" ||
+            !Guid.TryParse(message.MessageId, out var messageId))
         {
             await args.DeadLetterMessageAsync(
                 message,
-                "UnsupportedMessageType",
-                $"Unexpected subject: {message.Subject}");
+                "InvalidInvoiceCommand");
             return;
         }
 
-        if (!Guid.TryParse(message.MessageId, out var messageId))
+        Guid orderId;
+
+        try
+        {
+            using var document =
+                JsonDocument.Parse(message.Body.ToString());
+
+            orderId = document.RootElement
+                .GetProperty("OrderId")
+                .GetGuid();
+
+            if (orderId == Guid.Empty)
+                throw new JsonException("Empty OrderId.");
+        }
+        catch (Exception ex) when (
+            ex is JsonException ||
+            ex is KeyNotFoundException ||
+            ex is FormatException)
         {
             await args.DeadLetterMessageAsync(
                 message,
-                "InvalidMessageId");
+                "InvalidInvoicePayload");
             return;
         }
 
@@ -87,87 +111,153 @@ public sealed class InvoiceCommandProcessor : BackgroundService
             var generator = scope.ServiceProvider
                 .GetRequiredService<InvoiceGenerator>();
 
-            var processed = await db.InboxMessages.AnyAsync(x =>
-                x.Id == messageId &&
-                x.Consumer == ConsumerName);
-
-            if (processed)
+            if (await db.InboxMessages.AnyAsync(x =>
+                x.Id == messageId && x.Consumer == ConsumerName))
             {
                 await args.CompleteMessageAsync(message);
                 return;
             }
 
-            using var document =
-                JsonDocument.Parse(message.Body.ToString());
-
-            var orderId = document.RootElement
-                .GetProperty("OrderId")
-                .GetGuid();
-
             var order = await db.Orders
                 .SingleAsync(x => x.Id == orderId);
 
-            var invoicePath = await generator.GenerateAsync(
-                order.Id,
-                order.CustomerName,
-                order.Amount);
+            var saga = await db.SagaStates
+                .SingleAsync(x => x.OrderId == orderId);
 
-            await using var transaction =
-                await db.Database.BeginTransactionAsync();
+            if (saga.Status != "AwaitingInvoice")
+            {
+                if (saga.Status is "Completed" or "Compensated")
+                {
+                    await RecordTerminalCommandAsync(
+                        db, messageId, args.CancellationToken);
+
+                    await args.CompleteMessageAsync(message);
+                    return;
+                }
+
+                throw new InvalidOperationException(
+                    $"Unexpected Saga status: {saga.Status}");
+            }
+
+            var maxAttempts = Math.Max(
+                1,
+                _configuration.GetValue<int?>(
+                    "Saga:InvoiceMaxAttempts") ?? 3);
+
+            string eventType;
+            string destination;
+            object payload;
 
             var eventId = Guid.NewGuid();
+            var now = DateTime.UtcNow;
 
-            var invoiceGeneratedEvent = new
+            try
             {
-                EventId = eventId,
-                OrderId = order.Id,
-                InvoicePath = invoicePath,
-                GeneratedAtUtc = DateTime.UtcNow
-            };
+                var invoicePath = await generator.GenerateAsync(
+                    order.Id,
+                    order.CustomerName,
+                    order.Amount,
+                    args.CancellationToken);
+
+                eventType = "InvoiceGenerated";
+                destination = "invoice-events";
+
+                payload = new
+                {
+                    EventId = eventId,
+                    OrderId = orderId,
+                    InvoicePath = invoicePath,
+                    GeneratedAtUtc = now
+                };
+            }
+            catch (Exception ex) when (
+                ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "Invoice generation failed for {OrderId}, attempt {Attempt}.",
+                    orderId,
+                    message.DeliveryCount);
+
+                if (message.DeliveryCount < maxAttempts)
+                {
+                    await args.AbandonMessageAsync(message);
+                    return;
+                }
+
+                eventType = "InvoiceGenerationFailed";
+                destination = "invoice-failed";
+
+                payload = new
+                {
+                    EventId = eventId,
+                    OrderId = orderId,
+                    Reason = "Invoice generation failed after retries.",
+                    FailedAtUtc = now
+                };
+            }
+
+            await using var transaction =
+                await db.Database.BeginTransactionAsync(
+                    args.CancellationToken);
 
             db.OutboxMessages.Add(new OutboxMessage
             {
                 Id = eventId,
-                EventType = "InvoiceGenerated",
-                Destination = "invoice-events",
-                Payload = JsonSerializer.Serialize(
-                    invoiceGeneratedEvent),
-                CreatedAtUtc = DateTime.UtcNow
+                EventType = eventType,
+                Destination = destination,
+                Payload = JsonSerializer.Serialize(payload),
+                CreatedAtUtc = now
             });
 
             db.InboxMessages.Add(new InboxMessage
             {
                 Id = messageId,
                 Consumer = ConsumerName,
-                ProcessedAtUtc = DateTime.UtcNow
+                ProcessedAtUtc = now
             });
 
-            await db.SaveChangesAsync();
-            await transaction.CommitAsync();
+            await db.SaveChangesAsync(args.CancellationToken);
+            await transaction.CommitAsync(args.CancellationToken);
 
             await args.CompleteMessageAsync(message);
 
             _logger.LogInformation(
-                "Invoice generated for Order {OrderId}",
+                "Invoice outcome {EventType} recorded for {OrderId}.",
+                eventType,
                 orderId);
+        }
+        catch (OperationCanceledException)
+            when (args.CancellationToken.IsCancellationRequested)
+        {
         }
         catch (Exception ex)
         {
             _logger.LogError(
                 ex,
-                "Invoice command processing failed.");
+                "Invoice command failed for {OrderId}.",
+                orderId);
 
             await args.AbandonMessageAsync(message);
         }
     }
 
-    private Task ProcessErrorAsync(
-        ProcessErrorEventArgs args)
+    private static async Task RecordTerminalCommandAsync(
+        WriteDbContext db,
+        Guid messageId,
+        CancellationToken ct)
     {
-        _logger.LogError(
-            args.Exception,
-            "Invoice processor Service Bus error.");
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(ct);
 
-        return Task.CompletedTask;
+        db.InboxMessages.Add(new InboxMessage
+        {
+            Id = messageId,
+            Consumer = ConsumerName,
+            ProcessedAtUtc = DateTime.UtcNow
+        });
+
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 }

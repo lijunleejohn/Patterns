@@ -1,0 +1,27 @@
+# Invoices output directory
+Invoices/
+
+# Build outputs
+bin/
+obj/
+
+# IDE
+.vs/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# User secrets
+*.user
+*.suo
+
+# Test results
+TestResults/
+*.trx
+
+# Logs
+*.log

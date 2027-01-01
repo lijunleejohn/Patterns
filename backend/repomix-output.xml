@@ -1,0 +1,503 @@
+This file is a merged representation of a subset of the codebase, containing specifically included files, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of a subset of the repository's contents that is considered the most important context.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Only files matching these patterns are included: EDC.Saga.Api
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+EDC.Saga.Api/
+  Controllers/
+    OrdersController.cs
+  DTOs/
+    CreateOrderRequest.cs
+  Handlers/
+    CretaeOrderHandler.cs
+    GetOrderByIdHandler.cs
+    GetOrdersHandler.cs
+  Properties/
+    launchSettings.json
+  appsettings.Development.json
+  appsettings.json
+  EDC.Saga.Api.csproj
+  EDC.Saga.Api.http
+  Program.cs
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="EDC.Saga.Api/DTOs/CreateOrderRequest.cs">
+using System.ComponentModel.DataAnnotations;
+
+namespace EDC.Saga.Api.DTOs;
+
+public class CreateOrderRequest
+{
+    [Required]
+    [StringLength(200, MinimumLength = 1)]
+    public required string CustomerName { get; set; }
+
+    [Range(typeof(decimal), "0.01", "9999999999999999.99")]
+    public decimal Amount { get; set; }
+}
+</file>
+
+<file path="EDC.Saga.Api/Handlers/GetOrderByIdHandler.cs">
+using EDC.Saga.Infrastructure.Data;
+using EDC.Saga.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace EDC.Saga.Api.Handlers;
+
+public sealed class GetOrderByIdHandler
+{
+    private readonly ReadDbContext _readDb;
+
+    public GetOrderByIdHandler(ReadDbContext readDb)
+    {
+        _readDb = readDb;
+    }
+
+    public async Task<OrderReadModel?> HandleAsync(
+        Guid orderId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _readDb.Orders
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.Id == orderId,
+                cancellationToken);
+    }
+}
+</file>
+
+<file path="EDC.Saga.Api/Handlers/GetOrdersHandler.cs">
+using EDC.Saga.Infrastructure.Data;
+using EDC.Saga.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace EDC.Saga.Api.Handlers;
+
+public sealed class GetOrdersHandler
+{
+    private readonly ReadDbContext _readDb;
+
+    public GetOrdersHandler(ReadDbContext readDb)
+    {
+        _readDb = readDb;
+    }
+
+    public async Task<List<OrderReadModel>> HandleAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await _readDb.Orders
+            .AsNoTracking()
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+    }
+}
+</file>
+
+<file path="EDC.Saga.Api/Properties/launchSettings.json">
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "http": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5015",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    },
+    "https": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "https://localhost:7101;http://localhost:5015",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}
+</file>
+
+<file path="EDC.Saga.Api/appsettings.json">
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*"
+}
+</file>
+
+<file path="EDC.Saga.Api/EDC.Saga.Api.csproj">
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>    
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EDC.Saga.Domain\EDC.Saga.Domain.csproj" />
+    <ProjectReference Include="..\EDC.Saga.Infrastructure\EDC.Saga.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
+</file>
+
+<file path="EDC.Saga.Api/EDC.Saga.Api.http">
+@HostAddress = http://localhost:5015
+
+GET {{HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+</file>
+
+<file path="EDC.Saga.Api/Controllers/OrdersController.cs">
+using EDC.Saga.Api.DTOs;
+using EDC.Saga.Api.Handlers;
+using EDC.Saga.Infrastructure.Data;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace EDC.Saga.Api.Controllers;
+
+[ApiController]
+[Route("api/orders")]
+public sealed class OrdersController : ControllerBase
+{
+    private readonly CreateOrderHandler _handler;
+    private readonly ReadDbContext _readDb;
+    private readonly WriteDbContext _writeDb;
+    private readonly IConfiguration _configuration;
+
+    public OrdersController(
+        CreateOrderHandler handler,
+        ReadDbContext readDb,
+        WriteDbContext writeDb,
+        IConfiguration configuration)
+    {
+        _handler = handler;
+        _readDb = readDb;
+        _writeDb = writeDb;
+        _configuration = configuration;
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create(
+        [FromBody] CreateOrderRequest request,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(request.CustomerName))
+            return BadRequest("CustomerName is required.");
+
+        var id = await _handler.HandleAsync(request, ct);
+
+        return Accepted(new
+        {
+            OrderId = id,
+            Status = "Pending"
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll(CancellationToken ct)
+    {
+        var orders = await _readDb.Orders
+            .AsNoTracking()
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .Select(x => new
+            {
+                x.Id,
+                x.CustomerName,
+                x.Amount,
+                x.Status,
+                x.CreatedAtUtc,
+                x.UpdatedAtUtc
+            })
+            .ToListAsync(ct);
+
+        return Ok(orders);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> GetById(
+        Guid id,
+        CancellationToken ct)
+    {
+        var order = await _readDb.Orders
+            .AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == id, ct);
+
+        return order is null ? NotFound() : Ok(order);
+    }
+
+    [HttpGet("{id:guid}/status")]
+    public async Task<IActionResult> GetStatus(
+        Guid id,
+        CancellationToken ct)
+    {
+        var order = await _writeDb.Orders
+            .AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == id, ct);
+
+        if (order is null)
+            return NotFound();
+
+        var saga = await _writeDb.SagaStates
+            .AsNoTracking()
+            .SingleOrDefaultAsync(x => x.OrderId == id, ct);
+
+        return Ok(new
+        {
+            OrderId = id,
+            OrderStatus = order.Status,
+            SagaStatus = saga?.Status ?? "NotStarted",
+            SagaUpdatedAtUtc = saga?.UpdatedAtUtc
+        });
+    }
+
+    [HttpGet("{id:guid}/invoice")]
+    public async Task<IActionResult> DownloadInvoice(
+        Guid id,
+        CancellationToken ct)
+    {
+        var order = await _writeDb.Orders
+            .AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == id, ct);
+
+        if (order is null)
+            return NotFound("Order not found.");
+
+        if (order.Status != "Completed")
+            return Conflict("Invoice is not available yet.");
+
+        var directory = _configuration["Invoices:OutputDirectory"];
+
+        if (string.IsNullOrWhiteSpace(directory) ||
+            !Path.IsPathFullyQualified(directory))
+        {
+            return StatusCode(
+                500,
+                "A fully qualified invoice directory is required.");
+        }
+
+        var path = Path.Combine(directory, $"{id}.pdf");
+
+        if (!System.IO.File.Exists(path))
+            return NotFound("Invoice PDF not found.");
+
+        var stream = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read);
+
+        return File(
+            stream,
+            "application/pdf",
+            $"Invoice-{id}.pdf");
+    }
+}
+</file>
+
+<file path="EDC.Saga.Api/Handlers/CretaeOrderHandler.cs">
+using System.Text.Json;
+using EDC.Saga.Api.DTOs;
+using EDC.Saga.Domain.Entities;
+using EDC.Saga.Infrastructure.Data;
+using EDC.Saga.Infrastructure.Persistence;
+
+namespace EDC.Saga.Api.Handlers;
+
+public sealed class CreateOrderHandler
+{
+    private readonly WriteDbContext _db;
+
+    public CreateOrderHandler(WriteDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<Guid> HandleAsync(
+        CreateOrderRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var now = DateTime.UtcNow;
+
+        var order = new Order
+        {
+            Id = Guid.NewGuid(),
+            CustomerName = request.CustomerName.Trim(),
+            Amount = request.Amount,
+            Status = "Pending",
+            CreatedAtUtc = now
+        };
+
+        var sagaEventId = Guid.NewGuid();
+        var projectionEventId = Guid.NewGuid();
+
+        var sagaEvent = new
+        {
+            EventId = sagaEventId,
+            OrderId = order.Id,
+            CustomerName = order.CustomerName,
+            Amount = order.Amount,
+            CreatedAtUtc = now
+        };
+
+        var projectionEvent = new
+        {
+            EventId = projectionEventId,
+            OrderId = order.Id,
+            CustomerName = order.CustomerName,
+            Amount = order.Amount,
+            CreatedAtUtc = now
+        };
+
+        await using var transaction =
+            await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        _db.Orders.Add(order);
+
+        _db.OutboxMessages.AddRange(
+            new OutboxMessage
+            {
+                Id = sagaEventId,
+                EventType = "OrderCreated",
+                Destination = "order-events",
+                Payload = JsonSerializer.Serialize(sagaEvent),
+                CreatedAtUtc = now
+            },
+            new OutboxMessage
+            {
+                Id = projectionEventId,
+                EventType = "OrderCreated",
+                Destination = "order-created-projection",
+                Payload = JsonSerializer.Serialize(projectionEvent),
+                CreatedAtUtc = now
+            });
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return order.Id;
+    }
+}
+</file>
+
+<file path="EDC.Saga.Api/appsettings.Development.json">
+{
+  "ConnectionStrings": {
+    "WriteDatabase": "Server=127.0.0.1,1433;Database=EDC_Saga_WriteDb;User Id=sa;Password=!work1234!;TrustServerCertificate=True;",
+    "ReadDatabase": "Server=127.0.0.1,1433;Database=EDC_Saga_ReadDb;User Id=sa;Password=!work1234!;TrustServerCertificate=True;"
+  },
+  "Invoices": {
+    "OutputDirectory": "C:\\source\\repo\\Patterns\\EDC.Saga.Transaction\\Invoices"
+  },  
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  }
+}
+</file>
+
+<file path="EDC.Saga.Api/Program.cs">
+using EDC.Saga.Api.Handlers;
+using EDC.Saga.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllers();
+builder.Services.AddOpenApi();
+
+var writeConnectionString =
+    builder.Configuration.GetConnectionString("WriteDatabase")
+    ?? throw new InvalidOperationException(
+        "WriteDatabase connection string is missing.");
+
+var readConnectionString =
+    builder.Configuration.GetConnectionString("ReadDatabase")
+    ?? throw new InvalidOperationException(
+        "ReadDatabase connection string is missing.");
+
+builder.Services.AddDbContext<WriteDbContext>(options =>
+    options.UseSqlServer(writeConnectionString));
+
+builder.Services.AddDbContext<ReadDbContext>(options =>
+    options.UseSqlServer(readConnectionString));
+
+builder.Services.AddScoped<CreateOrderHandler>();
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.UseHttpsRedirection();
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();
+</file>
+
+</files>
