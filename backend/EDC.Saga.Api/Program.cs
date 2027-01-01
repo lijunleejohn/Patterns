@@ -1,36 +1,38 @@
-using Microsoft.EntityFrameworkCore;
-using EDC.Saga.Infrastructure.Data;
 using EDC.Saga.Api.Handlers;
+using EDC.Saga.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+var writeConnectionString =
+    builder.Configuration.GetConnectionString("WriteDatabase")
+    ?? throw new InvalidOperationException(
+        "WriteDatabase connection string is missing.");
+
+var readConnectionString =
+    builder.Configuration.GetConnectionString("ReadDatabase")
+    ?? throw new InvalidOperationException(
+        "ReadDatabase connection string is missing.");
+
 builder.Services.AddDbContext<WriteDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("WriteDatabase")));
+    options.UseSqlServer(writeConnectionString));
 
 builder.Services.AddDbContext<ReadDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("ReadDatabase")));
-        
+    options.UseSqlServer(readConnectionString));
+
 builder.Services.AddScoped<CreateOrderHandler>();
-builder.Services.AddScoped<GetOrdersHandler>();
-builder.Services.AddScoped<GetOrderByIdHandler>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
 
 app.MapControllers();

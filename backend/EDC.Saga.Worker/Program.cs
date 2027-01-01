@@ -6,54 +6,44 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = Host.CreateApplicationBuilder(args);
 
-// SQL Server: shared WriteDbContext
-builder.Services.AddDbContext<WriteDbContext>(options =>
-{
-    var connectionString =
-        builder.Configuration.GetConnectionString("WriteDatabase")
-        ?? throw new InvalidOperationException(
-            "WriteDatabase connection string is missing.");
+var writeConnectionString =
+    builder.Configuration.GetConnectionString("WriteDatabase")
+    ?? throw new InvalidOperationException(
+        "WriteDatabase connection string is missing.");
 
-    options.UseSqlServer(connectionString);
-});
+var readConnectionString =
+    builder.Configuration.GetConnectionString("ReadDatabase")
+    ?? throw new InvalidOperationException(
+        "ReadDatabase connection string is missing.");
 
-builder.Services.AddDbContext<ReadDbContext>(options =>
-{
-    var connectionString =
-        builder.Configuration.GetConnectionString("ReadDatabase")
-        ?? throw new InvalidOperationException(
-            "ReadDatabase connection string is missing.");
-
-    options.UseSqlServer(connectionString);
-});
-
-// Azure Service Bus Emulator
 var serviceBusConnectionString =
     builder.Configuration["ServiceBus:ConnectionString"]
     ?? throw new InvalidOperationException(
         "ServiceBus connection string is missing.");
 
-var queueName =
-    builder.Configuration["ServiceBus:QueueName"]
-    ?? "order-events";
+builder.Services.AddDbContext<WriteDbContext>(options =>
+    options.UseSqlServer(writeConnectionString));
 
-// ServiceBusClient is thread-safe and should be reused.
+builder.Services.AddDbContext<ReadDbContext>(options =>
+    options.UseSqlServer(readConnectionString));
+
 builder.Services.AddSingleton(
     new ServiceBusClient(serviceBusConnectionString));
 
 builder.Services.AddScoped<InvoiceGenerator>();
-
-// Application services
 builder.Services.AddScoped<OutboxPublisher>();
+
 builder.Services.AddHostedService<OrderSagaProcessor>();
 builder.Services.AddHostedService<InvoiceCommandProcessor>();
 builder.Services.AddHostedService<InvoiceResultProcessor>();
-builder.Services.AddHostedService<ProjectionProcessor>();
-builder.Services.AddHostedService<OrderCreatedProjectionProcessor>();
+builder.Services.AddHostedService<InvoiceFailureProcessor>();
 
-// Background worker
+builder.Services.AddHostedService<OrderCreatedProjectionProcessor>();
+builder.Services.AddHostedService<ProjectionProcessor>();
+builder.Services.AddHostedService<OrderCancellationProjectionProcessor>();
+
 builder.Services.AddHostedService<Worker>();
 
 var host = builder.Build();
 
-host.Run();
+await host.RunAsync();
