@@ -8,11 +8,8 @@ namespace EDC.Saga.Worker.Services;
 
 public sealed class OrderCreatedProjectionProcessor : BackgroundService
 {
-    private const string ConsumerName =
-        "OrderCreatedProjectionProcessor";
-
-    private const string QueueName =
-        "order-created-projection";
+    private const string ConsumerName = "OrderCreatedProjectionProcessor";
+    private const string QueueName = "order-created-projection";
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ServiceBusClient _client;
@@ -42,18 +39,11 @@ public sealed class OrderCreatedProjectionProcessor : BackgroundService
         processor.ProcessMessageAsync += ProcessMessageAsync;
         processor.ProcessErrorAsync += args =>
         {
-            _logger.LogError(
-                args.Exception,
-                "OrderCreated projection processor error.");
-
+            _logger.LogError(args.Exception, "Created projection error.");
             return Task.CompletedTask;
         };
 
         await processor.StartProcessingAsync(stoppingToken);
-
-        _logger.LogInformation(
-            "OrderCreated projection listening on {Queue}",
-            QueueName);
 
         try
         {
@@ -69,8 +59,7 @@ public sealed class OrderCreatedProjectionProcessor : BackgroundService
         await processor.StopProcessingAsync();
     }
 
-    private async Task ProcessMessageAsync(
-        ProcessMessageEventArgs args)
+    private async Task ProcessMessageAsync(ProcessMessageEventArgs args)
     {
         var message = args.Message;
 
@@ -85,53 +74,48 @@ public sealed class OrderCreatedProjectionProcessor : BackgroundService
 
         try
         {
+            using var document =
+                JsonDocument.Parse(message.Body.ToString());
+
+            var root = document.RootElement;
+            var orderId = root.GetProperty("OrderId").GetGuid();
+
             using var scope = _scopeFactory.CreateScope();
 
             var readDb = scope.ServiceProvider
                 .GetRequiredService<ReadDbContext>();
 
-            var alreadyProcessed = await readDb.InboxMessages
-                .AnyAsync(x =>
-                    x.Id == messageId &&
-                    x.Consumer == ConsumerName);
+            await using var transaction =
+                await readDb.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.Serializable);
 
-            if (alreadyProcessed)
+            if (await readDb.InboxMessages.AnyAsync(x =>
+                x.Id == messageId && x.Consumer == ConsumerName))
             {
+                await transaction.CommitAsync();
                 await args.CompleteMessageAsync(message);
                 return;
             }
 
-            using var document =
-                JsonDocument.Parse(message.Body.ToString());
+            var exists = await readDb.Orders
+                .AnyAsync(x => x.Id == orderId);
 
-            var root = document.RootElement;
-
-            var orderId = root.GetProperty("OrderId").GetGuid();
-            var customerName = root.GetProperty("CustomerName").GetString()
-                ?? string.Empty;
-            var amount = root.GetProperty("Amount").GetDecimal();
-            var createdAtUtc = root.GetProperty("CreatedAtUtc").GetDateTime();
-
-            await using var transaction =
-                await readDb.Database.BeginTransactionAsync();
-
-            var existing = await readDb.Orders
-                .SingleOrDefaultAsync(x => x.Id == orderId);
-
-            if (existing == null)
+            if (!exists)
             {
                 readDb.Orders.Add(new OrderReadModel
                 {
                     Id = orderId,
-                    CustomerName = customerName,
-                    Amount = amount,
+                    CustomerName = root.GetProperty("CustomerName")
+                        .GetString() ?? string.Empty,
+                    Amount = root.GetProperty("Amount").GetDecimal(),
                     Status = "Pending",
-                    CreatedAtUtc = createdAtUtc,
+                    CreatedAtUtc = root.GetProperty("CreatedAtUtc")
+                        .GetDateTime(),
                     UpdatedAtUtc = DateTime.UtcNow
                 });
             }
 
-            // Do not overwrite an existing Completed projection with Pending.
+            // Existing terminal status is never reset to Pending.
 
             readDb.InboxMessages.Add(new InboxMessage
             {
@@ -146,7 +130,7 @@ public sealed class OrderCreatedProjectionProcessor : BackgroundService
             await args.CompleteMessageAsync(message);
 
             _logger.LogInformation(
-                "OrderCreated projected for Order {OrderId}",
+                "Pending projection processed for {OrderId}.",
                 orderId);
         }
         catch (Exception ex)

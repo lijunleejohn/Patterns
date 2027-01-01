@@ -7,11 +7,14 @@ namespace EDC.Saga.Worker.Services;
 public sealed class InvoiceGenerator
 {
     private readonly ILogger<InvoiceGenerator> _logger;
+    private readonly IConfiguration _configuration;
 
     public InvoiceGenerator(
-        ILogger<InvoiceGenerator> logger)
+        ILogger<InvoiceGenerator> logger,
+        IConfiguration configuration)
     {
         _logger = logger;
+        _configuration = configuration;
     }
 
     public async Task<string> GenerateAsync(
@@ -25,9 +28,15 @@ public sealed class InvoiceGenerator
             "Templates",
             "Invoice.html");
 
-        var outputDirectory = Path.Combine(
-            AppContext.BaseDirectory,
-            "Invoices");
+        var outputDirectory =
+            _configuration["Invoices:OutputDirectory"];
+
+        if (string.IsNullOrWhiteSpace(outputDirectory) ||
+            !Path.IsPathFullyQualified(outputDirectory))
+        {
+            throw new InvalidOperationException(
+                "Invoices:OutputDirectory must be an absolute path.");
+        }
 
         Directory.CreateDirectory(outputDirectory);
 
@@ -35,11 +44,8 @@ public sealed class InvoiceGenerator
             outputDirectory,
             $"{orderId}.pdf");
 
-        // Stable output path makes repeated processing predictable.
         if (File.Exists(outputPath))
-        {
             return outputPath;
-        }
 
         var html = await File.ReadAllTextAsync(
             templatePath,
@@ -53,13 +59,15 @@ public sealed class InvoiceGenerator
                 WebUtility.HtmlEncode(customerName))
             .Replace(
                 "{{Amount}}",
-                amount.ToString("C", CultureInfo.GetCultureInfo("en-CA")))
+                amount.ToString(
+                    "C",
+                    CultureInfo.GetCultureInfo("en-CA")))
             .Replace(
                 "{{Date}}",
                 DateTime.UtcNow.ToString("yyyy-MM-dd"));
 
-        var temporaryPath = outputPath + "." +
-            Guid.NewGuid().ToString("N") + ".tmp";
+        var temporaryPath =
+            outputPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
 
         try
         {
@@ -85,11 +93,20 @@ public sealed class InvoiceGenerator
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            // Publish the completed PDF using an atomic file rename.
-            File.Move(temporaryPath, outputPath, overwrite: false);
+            try
+            {
+                File.Move(
+                    temporaryPath,
+                    outputPath,
+                    overwrite: false);
+            }
+            catch (IOException) when (File.Exists(outputPath))
+            {
+                // Another attempt has already published the PDF.
+            }
 
             _logger.LogInformation(
-                "Invoice generated for Order {OrderId}: {Path}",
+                "Invoice available for Order {OrderId}: {Path}",
                 orderId,
                 outputPath);
 
@@ -98,9 +115,7 @@ public sealed class InvoiceGenerator
         finally
         {
             if (File.Exists(temporaryPath))
-            {
                 File.Delete(temporaryPath);
-            }
         }
     }
 }
